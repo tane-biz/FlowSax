@@ -976,3 +976,104 @@ article .diagram {
 .staff .note {
   height: 128px;
 }
+.paired {
+  display: grid;
+  gap: 10px;
+}
+.system {
+  min-width: 0;
+}
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #bbc0d6;
+  height: 27px;
+  padding-bottom: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.rowLabel b {
+  border-radius: 5px;
+  background: #292e43;
+  min-width: 54px;
+  text-align: center;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+.current .rowLabel b {
+  color: #e1d3ff;
+  background: #49366a;
+}
+.track {
+  margin-left: auto;
+  color: var(--muted);
+}
+.paired .bars {
+  height: 100px;
+  flex-wrap: nowrap;
+}
+.paired .note {
+  height: 100%;
+}
+.paired .staff {
+  height: 120px;
+}
+.paired .note strong {
+  font-size: 26px;
+}
+.upcoming .bars {
+  opacity: 0.8;
+}
+.ending {
+  width: 100%;
+  background: #181b29;
+  border: 1px dashed #40455c;
+  border-radius: 12px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.length {
+  color: #b2b4ca;
+  white-space: nowrap;
+}
+.bar {
+  min-width: 0;
+}
+.sub select {
+  font-size: 13px;
+  background: #272b40;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #e1d3ff;
+}
+@media (max-width: 960px) {
+  .sub:has(select) span:nth-child(2) {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .paired .bars:not(.staff) {
+    height: 85px;
+  }
+  .paired .note strong {
+    font-size: 22px;
+  }
+  .paired .staff {
+    height: 114px;
+  }
+  .length {
+    font-size: 10px;
+  }
+  .line {
+    gap: 8px;
+  }
+  .sub select {
+    font-size: 12px;
+    padding: 4px;
+  }
+}

@@ -145,6 +145,7 @@ export class PlaybackEngine {
     t.PPQ = TICKS_PER_QUARTER;
     t.bpm.value = s.tempoMap[0].bpm;
     const total = s.measures.length * 4;
+    let firstPass = true;
     let beat = count ? -4 : from;
     this.position = beat;
     this.bus!.gain.value = 0.7;
@@ -173,16 +174,30 @@ export class PlaybackEngine {
         else this.clickLow!.triggerAttackRelease("G4", "32n", time);
       }
       if (current >= 0) {
-        const note = s.measures[Math.floor(current / 4)].notes.find(
-          (n) => n.startTick === current * this.beatUnit,
+        const measure = s.measures[Math.floor(current / 4)];
+        const tick = measure.startTick + (current % 4) * this.beatUnit;
+        const note = measure.notes.find(
+          (n) =>
+            n.startTick <= tick &&
+            tick < n.endTick &&
+            (n.startTick === tick || firstPass),
         );
+        firstPass = false;
         if (note?.midi && opt.guide)
           this.lead!.triggerAttackRelease(
             Tone.Frequency(note.midi, "midi").toFrequency(),
-            (note.endTime - note.startTime) * 0.94,
+            (note.endTime - note.startTime) *
+              ((note.endTick - tick) / note.durationTick) *
+              0.94,
             time,
           );
-        if (opt.band) this.band(current, time, 60 / s.tempoMap[0].bpm, opt);
+        if (opt.band)
+          this.band(
+            measure.index * 4 + (current % 4),
+            time,
+            60 / s.tempoMap[0].bpm,
+            opt,
+          );
       }
       beat = current === -1 ? from : current + 1;
     }, "4n");
@@ -202,7 +217,9 @@ export class PlaybackEngine {
     this.bass!.triggerRelease();
   }
   read(): PlaybackState {
-    const scoreTick = this.position * this.beatUnit;
+    const scoreTick =
+      this.position * this.beatUnit +
+      (this.position < 0 ? 0 : (this.score?.measures[0]?.startTick ?? 0));
     if (scoreTick < 0) {
       const remaining = Math.ceil(-scoreTick / this.beatUnit);
       return {
