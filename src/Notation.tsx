@@ -12,13 +12,31 @@ export function Mark({ note }: { note: NoteEvent }) {
       fill="currentColor"
     >
       {note.isRest ? (
-        d > 1 ? (
-          <rect x="9" y="35" width="14" height="5" />
+        d === 0.5 ? (
+          <path d="M10 32a3.5 3.5 0 1 0 7 1l5-2-8 20h-2l6-16q-9 4-8-3Z" />
+        ) : d > 1 ? (
+          <rect x="9" y={d === 4 ? 30 : 35} width="14" height="5" />
         ) : (
           <path d="M12 24l10 12-6 7 6 7q-13-4-6 6-14-10 1-10l-7-8 6-7z" />
         )
       ) : (
-        <g>
+        <g transform={note.finger === 9 ? "translate(5 0)" : undefined}>
+          {note.finger === 9 && (
+            <path
+              d="M-2 47v18M3 45v18M-5 54l11-4v2l-11 4ZM-5 60l11-4v2l-11 4Z"
+              stroke="currentColor"
+              strokeWidth="1.2"
+            />
+          )}
+          {d === 0.5 && (
+            <path
+              d={
+                y <= 40
+                  ? "M9 " + (y + 30) + "q15 -9 9 -20q2 10 -9 13Z"
+                  : "M21 " + (y - 30) + "q14 10 6 21q3 -11 -6 -14Z"
+              }
+            />
+          )}
           <ellipse
             cx="15"
             cy={y}
@@ -27,7 +45,7 @@ export function Mark({ note }: { note: NoteEvent }) {
             transform={"rotate(-22 15 " + y + ")"}
             stroke="currentColor"
             strokeWidth="2"
-            fill={d === 1 ? "currentColor" : "#1a1b2c"}
+            fill={d <= 1 ? "currentColor" : "#1a1b2c"}
           />
           <path
             d={y <= 40 ? "M9 " + y + "v30" : "M21 " + y + "v-30"}

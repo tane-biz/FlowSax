@@ -10,22 +10,44 @@ test("All lessons maintain written fingering and allow breathing", () => {
             const s = scoreFor(id, v, tempo, inst, short);
             assert.equal(
               s.measures.length,
-              id < 6
-                ? 2
-                : id < 9
-                  ? 4
-                  : id === 9
-                    ? 8
-                    : id === 10
-                      ? 16
-                      : [
-                          [2, 4],
-                          [2, 4],
-                          [2, 4],
-                          [2, 2],
-                          [8, 8],
-                          [8, 8],
-                        ][id - 11][v],
+              id >= 17
+                ? [
+                    [2, 4],
+                    [2, 4],
+                    [2, 4],
+                    [2, 4],
+                    [8, 8],
+                    [4, 8],
+                    [2, 4],
+                    [2, 4],
+                    [2, 4],
+                    [2, 5],
+                    [4, 4],
+                    [2, 8],
+                    [2, 4],
+                    [2, 4],
+                    [2, 4],
+                    [2, 8],
+                    [2, 8],
+                    [4, 4],
+                    [2, 16],
+                  ][id - 17][v]
+                : id < 6
+                  ? 2
+                  : id < 9
+                    ? 4
+                    : id === 9
+                      ? 8
+                      : id === 10
+                        ? 16
+                        : [
+                            [2, 4],
+                            [2, 4],
+                            [2, 4],
+                            [2, 2],
+                            [8, 8],
+                            [8, 8],
+                          ][id - 11][v],
             );
             for (const m of s.measures) {
               let tick = m.startTick;
@@ -36,11 +58,12 @@ test("All lessons maintain written fingering and allow breathing", () => {
                 assert(
                   Math.abs(n.startTime - ((tick / 960) * 60) / tempo) < 0.001,
                 );
-                if (short && !n.isRest) assert.equal(n.durationTick, 960);
+                if (short && !n.isRest)
+                  assert([480, 960].includes(n.durationTick));
                 if (n.midi)
                   assert.equal(
                     n.midi - offset[inst],
-                    [0, 71, 69, 67, 65, 64, 62, 72, 74][n.finger],
+                    [0, 71, 69, 67, 65, 64, 62, 72, 74, 66, 76][n.finger],
                   );
                 tick = n.endTick;
               }
@@ -149,4 +172,39 @@ test("Breath exercise shapes are bounded and follow the reference", () => {
   assert.equal(goal(3, 0.5, 60), 75);
   for (let i = 0; i < exercises.length; i++)
     for (let t = 0; t <= 100; t++) assert(goal(i, t / 100, 100) <= 127);
+});
+import { passages } from "./src/reading.ts";
+import { chapterOf } from "./src/advanced.ts";
+import { tips } from "./src/practice.ts";
+test("Advanced curriculum, notation and inclusive ranges", () => {
+  assert.equal(lessons.length, 36);
+  assert.equal(tips.length, 25);
+  assert.deepEqual(
+    [18, 24, 30, 36].map((l) => chapterOf(l - 1)),
+    [4, 5, 6, 6],
+  );
+  assert.equal(fingering[9].main, "111010");
+  assert.equal(fingering[10].main, "111110");
+  assert(fingering[10].thumb);
+  for (let i = 17; i < 36; i++)
+    for (let v = 0; v <= 1; v++) {
+      const measures = scoreFor(i, v, 60, 0, false).measures;
+      for (const { notes } of measures)
+        for (const [j, n] of notes.entries()) {
+          assert(n.durationTick > 0);
+          if (n.link) {
+            assert(n.midi && notes[j + 1].midi);
+            assert.equal(n.link === "tie", n.midi === notes[j + 1].midi);
+          }
+        }
+      if (i >= 23 && i <= 28 && i !== 26)
+        assert(
+          measures.some((m) => m.notes.some((n) => n.durationTick === 480)),
+        );
+      const ranges = passages(measures.length);
+      assert.equal(
+        new Set(ranges.map((r) => r.id)).size,
+        (measures.length * (measures.length + 1)) / 2,
+      );
+    }
 });

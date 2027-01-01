@@ -103,19 +103,21 @@ export class PlaybackEngine {
     const hz = (v: number) =>
       Tone.Frequency(v + offset[inst], "midi").toFrequency();
     const chord = (
-      root === 38
-        ? [57, 60, 62, 65]
-        : root === 41
-          ? [57, 60, 65, 67]
-          : writtenBass === 48
-            ? [55, 60, 64, 67]
-            : writtenBass === 45
-              ? [57, 60, 64]
-              : root === 43
-                ? [59, 62, 67]
-                : root === 45
-                  ? [57, 60, 64, 71]
-                  : [60, 64, 67, 71]
+      root === 50
+        ? [57, 62, 66, 69]
+        : root === 38
+          ? [57, 60, 62, 65]
+          : root === 41
+            ? [57, 60, 65, 67]
+            : writtenBass === 48
+              ? [55, 60, 64, 67]
+              : writtenBass === 45
+                ? [57, 60, 64]
+                : root === 43
+                  ? [59, 62, 67]
+                  : root === 45
+                    ? [57, 60, 64, 71]
+                    : [60, 64, 67, 71]
     ).map(hz);
     if (b === 0 || b === 2)
       this.bass!.triggerAttackRelease(
@@ -159,63 +161,107 @@ export class PlaybackEngine {
     t.PPQ = TICKS_PER_QUARTER;
     t.bpm.value = s.tempoMap[0].bpm;
     const total = s.measures.length * 4;
+    const step = s.measures.some((m) =>
+      m.notes.some((n) => n.durationTick < this.beatUnit),
+    )
+      ? 0.5
+      : 1;
     let firstPass = true;
     let beat = count ? -4 : from;
     this.position = beat;
     this.bus!.gain.value = 0.7;
-    t.scheduleRepeat((time) => {
-      if (v !== this.version) return;
-      const opt = options();
-      if (beat >= total) {
-        if (!opt.repeat) {
-          Tone.getDraw().schedule(() => {
-            if (v === this.version) {
-              this.stop();
-              done();
-            }
-          }, time);
-          return;
+    t.scheduleRepeat(
+      (time) => {
+        if (v !== this.version) return;
+        const opt = options();
+        if (beat >= total) {
+          if (!opt.repeat) {
+            Tone.getDraw().schedule(() => {
+              if (v === this.version) {
+                this.stop();
+                done();
+              }
+            }, time);
+            return;
+          }
+          beat = 0;
         }
-        beat = 0;
-      }
-      const current = beat;
-      Tone.getDraw().schedule(() => {
-        if (v === this.version) this.position = current;
-      }, time);
-      if (current < 0 || opt.metro) {
-        const isDownbeat = current % 4 === 0;
-        if (isDownbeat) this.clickHigh!.triggerAttackRelease("C5", "32n", time);
-        else this.clickLow!.triggerAttackRelease("G4", "32n", time);
-      }
-      if (current >= 0) {
-        const measure = s.measures[Math.floor(current / 4)];
-        const tick = measure.startTick + (current % 4) * this.beatUnit;
-        const note = measure.notes.find(
-          (n) =>
-            n.startTick <= tick &&
-            tick < n.endTick &&
-            (n.startTick === tick || firstPass),
-        );
-        firstPass = false;
-        if (note?.midi && opt.guide)
-          this.lead!.triggerAttackRelease(
-            Tone.Frequency(note.midi, "midi").toFrequency(),
-            (note.endTime - note.startTime) *
-              ((note.endTick - tick) / note.durationTick) *
-              0.94,
-            time,
+        const current = beat;
+        Tone.getDraw().schedule(() => {
+          if (v === this.version) this.position = current;
+        }, time);
+        if (Number.isInteger(current) && (current < 0 || opt.metro)) {
+          const isDownbeat = current % 4 === 0;
+          if (isDownbeat)
+            this.clickHigh!.triggerAttackRelease("C5", "32n", time);
+          else this.clickLow!.triggerAttackRelease("G4", "32n", time);
+        }
+        if (current >= 0) {
+          const measure = s.measures[Math.floor(current / 4)];
+          const tick = measure.startTick + (current % 4) * this.beatUnit;
+          const note = measure.notes.find(
+            (n) =>
+              n.startTick <= tick &&
+              tick < n.endTick &&
+              (n.startTick === tick || firstPass),
           );
-        if (opt.band)
-          this.band(
-            measure.index * 4 + (current % 4),
-            time,
-            60 / s.tempoMap[0].bpm,
-            opt,
-            measure.bass,
-          );
-      }
-      beat = current === -1 ? from : current + 1;
-    }, "4n");
+          const resume = firstPass;
+          firstPass = false;
+          if (note?.midi && opt.guide) {
+            const i = measure.notes.indexOf(note);
+            const next = measure.notes[i + 1];
+            const previous = measure.notes[i - 1];
+            if (resume || !previous?.link) {
+              const lead = this.lead!;
+              const seconds = 60 / s.tempoMap[0].bpm;
+              const length = ((note.endTick - tick) / this.beatUnit) * seconds;
+              const linked = !!(note.link && next?.midi);
+              const duration = linked
+                ? length + (next.durationTick / this.beatUnit) * seconds * 0.94
+                : length * 0.94;
+              const gain = lead.volume;
+              const mark = note.dynamics;
+              gain.cancelScheduledValues(time);
+              gain.setValueAtTime(
+                mark === "p" || mark === "＜" || mark === "＜ ＞"
+                  ? -21
+                  : mark === "f"
+                    ? -8
+                    : -12,
+                time,
+              );
+              if (mark === "＜ ＞")
+                gain.linearRampToValueAtTime(-8, time + duration / 2);
+              if (mark === "＞" || mark === "＜ ＞" || mark === "＜")
+                gain.linearRampToValueAtTime(
+                  mark === "＜" ? -8 : -31,
+                  time + duration,
+                );
+              lead.triggerAttackRelease(
+                Tone.Frequency(note.midi, "midi").toFrequency(),
+                duration,
+                time,
+              );
+              if (linked && note.link === "slur")
+                lead.frequency.setValueAtTime(
+                  Tone.Frequency(next.midi!, "midi").toFrequency(),
+                  time + length,
+                );
+            }
+          }
+          if (opt.band && Number.isInteger(current))
+            this.band(
+              measure.index * 4 + (current % 4),
+              time,
+              60 / s.tempoMap[0].bpm,
+              opt,
+              measure.bass,
+            );
+        }
+        beat = current === -step ? from : current + step;
+      },
+      step === 1 ? "4n" : "8n",
+    );
     this.clock = 1;
     t.start("+0.1", 0);
   }
@@ -227,6 +273,9 @@ export class PlaybackEngine {
     t.stop();
     t.cancel();
     this.bus!.gain.value = 0;
+    this.lead!.frequency.cancelScheduledValues(Tone.now());
+    this.lead!.volume.cancelScheduledValues(Tone.now());
+    this.lead!.volume.value = -12;
     this.lead!.triggerRelease();
     this.keys!.releaseAll();
     this.bass!.triggerRelease();

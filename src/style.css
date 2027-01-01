@@ -1246,3 +1246,133 @@ article .toggle + p {
     font-size: 12px;
   }
 }
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.chapters button {
+  background: #25293d;
+}
+.note .arc {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  width: 100%;
+  height: 14px;
+  border-top: 2px solid var(--purple);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 3;
+}
+.note .arc.tie {
+  top: 11%;
+  height: 10px;
+}
+.bar .note.sharp strong,
+.paired .bar .note.sharp strong {
+  font-size: clamp(14px, 2vw, 20px);
+}
+.note .expression {
+  position: absolute;
+  top: 3px;
+  font-size: 13px;
+  color: #d8c8ff;
+  white-space: nowrap;
+}
+.note .half {
+  top: auto;
+  bottom: 11px;
+  font-size: 11px;
+}
+.bar.dense {
+  gap: 3px;
+}
+.bar.dense .note strong {
+  font-size: 18px;
+}
+.bar.dense .note small,
+.note.sharp small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.staff .bar.dense {
+  gap: 0;
+}
+.staff .note > svg {
+  max-width: 100%;
+}
+.ear {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-height: 200px;
+  gap: 14px;
+  color: var(--purple);
+}
+.ear svg {
+  margin: auto;
+}
+.songbook {
+  background: #1a1d30;
+  border: 1px solid #333752;
+  border-radius: 14px;
+  font-size: 14px;
+  margin-bottom: 15px;
+  padding: 14px 18px;
+  color: #c8cce6;
+}
+.songbook summary {
+  cursor: pointer;
+  color: #c4acff;
+  font-weight: 700;
+}
+.songbook input,
+.songbook textarea,
+.passage select,
+.passage button {
+  background: #101222;
+  border: 1px solid #393d58;
+  padding: 9px 12px;
+  border-radius: 9px;
+  color: white;
+  font: inherit;
+}
+.songbook textarea {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  min-height: 70px;
+  resize: vertical;
+}
+.songbook input {
+  max-width: 70%;
+  margin-left: 10px;
+  cursor: text;
+}
+.passage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.passage button {
+  color: var(--purple);
+  background: #2c2e48;
+}
+@media (max-width: 700px) {
+  .assignment button {
+    padding: 6px 4px;
+  }
+  .bar.dense .note strong {
+    font-size: 15px;
+  }
+  .bar.dense .note small {
+    font-size: 10px;
+  }
+  .note .arc {
+    top: 5%;
+  }
+  .note .expression {
+    font-size: 11px;
+  }
+}

@@ -13,7 +13,7 @@ export function usePlaybackPosition(
       const state = playbackEngine.read();
       const beat = state.isCountingIn
         ? -state.countInBeat
-        : state.measureIndex * 4 + Math.floor(state.beat) - 1;
+        : state.measureIndex * 4 + state.beat - 1;
       if (beat !== lastBeat) {
         lastBeat = beat;
         report(beat);

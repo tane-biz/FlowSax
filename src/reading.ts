@@ -40,3 +40,19 @@ export function sections(total: number) {
   }
   return result;
 }
+
+// Allocate a stable ID for each inclusive interval, including single bars.
+export function passages(total: number) {
+  const ranges = sections(total);
+  for (let i = 0; i < total; i++)
+    for (let j = i + 1; j <= total; j++) {
+      if (ranges.some((r) => r.start === i && r.end === j)) continue;
+      ranges.push({
+        id: 1000 + i * 100 + j,
+        start: i,
+        end: j,
+        label: i + 1 === j ? j + "小節目" : i + 1 + "〜" + j + "小節",
+      });
+    }
+  return ranges;
+}

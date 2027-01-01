@@ -10,6 +10,9 @@ export const TICKS_PER_QUARTER = 960;
 
 export interface NoteEvent {
   finger: number;
+  link?: "tie" | "slur";
+  dynamics?: "＜ ＞" | "＞" | "＜" | "p" | "mf" | "f";
+
   id: string;
   measureIndex: number;
   /** 小節内の拍位置（1起点） */

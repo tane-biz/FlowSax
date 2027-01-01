@@ -1,3 +1,4 @@
+import { advanced, split } from "./advanced.ts";
 import { TICKS_PER_QUARTER as Q, type Score } from "./model/types.ts";
 import { applyTimings } from "./model/timing.ts";
 export const names = [
@@ -10,9 +11,23 @@ export const names = [
   "レ",
   "ド",
   "レ↑",
+  "ファ♯",
+  "ミ↑",
 ];
-export const pitches = [0, 71, 69, 67, 65, 64, 62, 72, 74];
-export const keys = ["", "B4", "A4", "G4", "F4", "E4", "D4", "C5", "D5"];
+export const pitches = [0, 71, 69, 67, 65, 64, 62, 72, 74, 66, 76];
+export const keys = [
+  "",
+  "B4",
+  "A4",
+  "G4",
+  "F4",
+  "E4",
+  "D4",
+  "C5",
+  "D5",
+  "F♯4",
+  "E5",
+];
 // Digit codes in the lesson strings are stable note IDs, not finger counts.
 // Main keys ordered L1 L2 L3 R1 R2 R3, with a separate left thumb.
 export const fingering = [
@@ -25,6 +40,13 @@ export const fingering = [
   { main: "111111", thumb: false, text: "両手３本ずつ・親指は離す", y: 65 },
   { main: "010000", thumb: false, text: "左手の中指だけ", y: 35 },
   { main: "111111", thumb: true, text: "両手３本ずつ ＋ 左親指", y: 30 },
+  { main: "111010", thumb: false, text: "左手３本 ＋ 右中指だけ", y: 55 },
+  {
+    main: "111110",
+    thumb: true,
+    text: "左手３本 ＋ 右手２本 ＋ 左親指",
+    y: 25,
+  },
 ];
 export const instruments = [
   "A.01 アルト",
@@ -141,6 +163,12 @@ export const lessons: [string, string, string, string[]][] = [
     "休符で息を整え、語尾をやさしく。まずは上のレを使わないＡから。",
     ["5-3032102-707--072304-5054305--0", "5-3032102-708--087103-2054305--0"],
   ],
+  ...advanced.map((u): [string, string, string, string[]] => [
+    String(u.chapter),
+    u.title,
+    u.hint,
+    u.lines,
+  ]),
 ];
 export function scoreFor(
   id: number,
@@ -159,15 +187,10 @@ export function scoreFor(
     measures: [],
   };
   for (let m = 0; m < line.length / 4; m++) {
-    const notes = [];
+    const notes: Score["measures"][number]["notes"] = [];
     const bar = line.slice(4 * m, 4 * m + 4);
-    for (let i = 0; i < 4;) {
-      let finger = +bar[i],
-        n = 1;
-      while (bar[i + n] === "-") n++;
-      if (short && finger && n > 1) {
-        n = 1;
-      }
+    function add(symbol: string, i: number, n: number) {
+      const finger = symbol === "E" ? 10 : Number(symbol);
       const startTick = (4 * m + i) * Q;
       notes.push({
         id: String(startTick),
@@ -182,26 +205,41 @@ export function scoreFor(
         midi: finger ? pitches[finger] + offset[inst] : undefined,
         finger,
       });
-      i += n;
-      if (bar[i] === "-") {
-        let r = 1;
-        while (bar[i + r] === "-") r++;
-        const t = (4 * m + i) * Q;
-        notes.push({
-          id: String(t),
-          measureIndex: m,
-          beat: i + 1,
-          startTick: t,
-          durationTick: r * Q,
-          endTick: t + r * Q,
-          startTime: 0,
-          endTime: 0,
-          isRest: true,
-          finger: 0,
-        });
-        i += r;
-      }
     }
+    for (let i = 0; i < 4;) {
+      const pair = split[bar[i]];
+      if (pair) {
+        add(pair[0], i, 0.5);
+        add(pair[1], i + 0.5, 0.5);
+        i++;
+        continue;
+      }
+      let n = 1;
+      while (bar[i + n] === "-") n++;
+      if (short && bar[i] !== "0" && n > 1) {
+        add(bar[i], i, 1);
+        add("0", i + 1, n - 1);
+      } else add(bar[i], i, n);
+      i += n;
+    }
+    const lesson = id + 1;
+    if ((lesson === 18 && (!v || m >= 2)) || (lesson === 35 && v && m < 2))
+      notes[0].link = "slur";
+    if (
+      lesson === 26 &&
+      notes[1]?.finger &&
+      notes[1].finger === notes[2]?.finger
+    )
+      notes[1].link = "tie";
+    const last = notes.filter((n) => n.finger).at(-1);
+    if (
+      last &&
+      ((lesson === 19 && m === (v ? 3 : 1)) ||
+        ([23, 35, 36].includes(lesson) && v && m === line.length / 4 - 1))
+    )
+      last.dynamics = "＞";
+    if (lesson === 20)
+      notes[0].dynamics = !v ? "＜ ＞" : (["p", "＜", "f", "＞"] as const)[m];
     s.measures.push({
       index: m,
       number: m + 1,
@@ -222,6 +260,30 @@ export function scoreFor(
   };
   const lineBass = bassLines[id];
   if (lineBass) for (const m of s.measures) m.bass = lineBass[m.index];
+  if (id >= 17)
+    for (const m of s.measures) {
+      const tones = m.notes
+        .filter((n) => n.midi)
+        .map((n) => n.midi! - offset[inst]);
+      const roots = [48, 43, 45, 38, 41, 50];
+      const chords = [
+        [64, 67, 72],
+        [67, 71, 74],
+        [64, 69, 72],
+        [62, 65, 69],
+        [65, 69, 72],
+        [62, 66, 69, 74],
+      ];
+      const fit = chords.map((chord) =>
+        tones.reduce(
+          (sum, n, j) =>
+            sum +
+            (chord.some((p) => p % 12 === n % 12) ? (j === 0 ? 2 : 1) : 0),
+          0,
+        ),
+      );
+      m.bass = tones.includes(66) ? 50 : roots[fit.indexOf(Math.max(...fit))];
+    }
   applyTimings(s);
   return s;
 }
