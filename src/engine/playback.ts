@@ -85,7 +85,13 @@ export class PlaybackEngine {
     }
   }
   // All patterns are in written pitch. Transpose the entire ensemble together.
-  private band(beat: number, time: number, d: number, { style, inst }: Mixer) {
+  private band(
+    beat: number,
+    time: number,
+    d: number,
+    { style, inst }: Mixer,
+    writtenBass?: number,
+  ) {
     const bar = Math.floor(beat / 4) % 4,
       b = beat % 4;
     const roots = [
@@ -93,15 +99,23 @@ export class PlaybackEngine {
       [43, 48, 45, 43],
       [45, 43, 48, 43],
     ][style];
-    const root = roots[bar];
+    const root = writtenBass ?? roots[bar];
     const hz = (v: number) =>
       Tone.Frequency(v + offset[inst], "midi").toFrequency();
     const chord = (
-      root === 43
-        ? [59, 62, 67]
-        : root === 45
-          ? [57, 60, 64, 71]
-          : [60, 64, 67, 71]
+      root === 38
+        ? [57, 60, 62, 65]
+        : root === 41
+          ? [57, 60, 65, 67]
+          : writtenBass === 48
+            ? [55, 60, 64, 67]
+            : writtenBass === 45
+              ? [57, 60, 64]
+              : root === 43
+                ? [59, 62, 67]
+                : root === 45
+                  ? [57, 60, 64, 71]
+                  : [60, 64, 67, 71]
     ).map(hz);
     if (b === 0 || b === 2)
       this.bass!.triggerAttackRelease(
@@ -197,6 +211,7 @@ export class PlaybackEngine {
             time,
             60 / s.tempoMap[0].bpm,
             opt,
+            measure.bass,
           );
       }
       beat = current === -1 ? from : current + 1;

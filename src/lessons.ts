@@ -1,8 +1,31 @@
 import { TICKS_PER_QUARTER as Q, type Score } from "./model/types.ts";
 import { applyTimings } from "./model/timing.ts";
-export const names = ["休み", "シ", "ラ", "ソ", "ファ", "ミ", "レ"];
-export const pitches = [0, 71, 69, 67, 65, 64, 62];
-export const keys = ["", "B4", "A4", "G4", "F4", "E4", "D4"];
+export const names = [
+  "休み",
+  "シ",
+  "ラ",
+  "ソ",
+  "ファ",
+  "ミ",
+  "レ",
+  "ド",
+  "レ↑",
+];
+export const pitches = [0, 71, 69, 67, 65, 64, 62, 72, 74];
+export const keys = ["", "B4", "A4", "G4", "F4", "E4", "D4", "C5", "D5"];
+// Digit codes in the lesson strings are stable note IDs, not finger counts.
+// Main keys ordered L1 L2 L3 R1 R2 R3, with a separate left thumb.
+export const fingering = [
+  { main: "000000", thumb: false, text: "指を休めて息継ぎ", y: 40 },
+  { main: "100000", thumb: false, text: "左手の人差し指", y: 40 },
+  { main: "110000", thumb: false, text: "左手の人差し指・中指", y: 45 },
+  { main: "111000", thumb: false, text: "左手の人差し指・中指・薬指", y: 50 },
+  { main: "111100", thumb: false, text: "左手３本 ＋ 右手１本", y: 55 },
+  { main: "111110", thumb: false, text: "左手３本 ＋ 右手２本", y: 60 },
+  { main: "111111", thumb: false, text: "両手３本ずつ・親指は離す", y: 65 },
+  { main: "010000", thumb: false, text: "左手の中指だけ", y: 35 },
+  { main: "111111", thumb: true, text: "両手３本ずつ ＋ 左親指", y: 30 },
+];
 export const instruments = [
   "A.01 アルト",
   "S.01 ソプラノ",
@@ -82,6 +105,42 @@ export const lessons: [string, string, string, string[]][] = [
       "1-30121032102-003450456054303-00" + "3-20231012303-00454032102-101--0",
     ],
   ],
+  [
+    "4",
+    "はじめての「ド」",
+    "ラから人差し指を離し、左手の中指だけでドを吹きます。",
+    ["2-707-20", "32707-2027203--0"],
+  ],
+  [
+    "4",
+    "シとドの指替え",
+    "左手の人差し指と中指を、力を抜いて入れ替えましょう。",
+    ["10707010", "32101-707-202--0"],
+  ],
+  [
+    "4",
+    "親指で上のレへ",
+    "両手の６本はそのまま。左親指で背面のオクターブキーを押します。",
+    ["6-008-00", "6-008-006-608-80"],
+  ],
+  [
+    "4",
+    "ドから上のレへ",
+    "左中指を残し、ほかの５本と左親指を一緒に動かします。",
+    ["70808070", "78-087-0"],
+  ],
+  [
+    "4",
+    "レからレまで",
+    "１オクターブを小さく区切り、休みを挟んで上り下りしましょう。",
+    ["65403-0021708-0087102-0034506-00", "6540321078-08710123034506-508--0"],
+  ],
+  [
+    "4",
+    "初めての歌謡バラード",
+    "休符で息を整え、語尾をやさしく。まずは上のレを使わないＡから。",
+    ["5-3032102-707--072304-5054305--0", "5-3032102-708--087103-2054305--0"],
+  ],
 ];
 export function scoreFor(
   id: number,
@@ -152,6 +211,17 @@ export function scoreFor(
       notes,
     });
   }
+  // Keep the original bar harmony when the player loops a passage.
+  const bassLines: Record<number, number[]> = {
+    11: [45, 48, 41, 48],
+    12: [43, 48, 45, 45],
+    13: [38, 43, 38, 43],
+    14: [38, 38],
+    15: [38, 43, 48, 43, 43, 45, 41, 38],
+    16: [48, 43, 45, v === 0 ? 41 : 38, v === 0 ? 41 : 43, 38, 43, 48],
+  };
+  const lineBass = bassLines[id];
+  if (lineBass) for (const m of s.measures) m.bass = lineBass[m.index];
   applyTimings(s);
   return s;
 }

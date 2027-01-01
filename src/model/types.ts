@@ -28,6 +28,7 @@ export interface NoteEvent {
 }
 
 export interface Measure {
+  bass?: number;
   /** 0起点の内部番号 */
   index: number;
   /** 楽譜上の小節番号（1起点） */

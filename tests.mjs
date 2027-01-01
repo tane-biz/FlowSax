@@ -10,7 +10,22 @@ test("All lessons maintain written fingering and allow breathing", () => {
             const s = scoreFor(id, v, tempo, inst, short);
             assert.equal(
               s.measures.length,
-              id < 6 ? 2 : id < 9 ? 4 : id === 9 ? 8 : 16,
+              id < 6
+                ? 2
+                : id < 9
+                  ? 4
+                  : id === 9
+                    ? 8
+                    : id === 10
+                      ? 16
+                      : [
+                          [2, 4],
+                          [2, 4],
+                          [2, 4],
+                          [2, 2],
+                          [8, 8],
+                          [8, 8],
+                        ][id - 11][v],
             );
             for (const m of s.measures) {
               let tick = m.startTick;
@@ -25,7 +40,7 @@ test("All lessons maintain written fingering and allow breathing", () => {
                 if (n.midi)
                   assert.equal(
                     n.midi - offset[inst],
-                    [0, 71, 69, 67, 65, 64, 62][n.finger],
+                    [0, 71, 69, 67, 65, 64, 62, 72, 74][n.finger],
                   );
                 tick = n.endTick;
               }
@@ -77,5 +92,32 @@ test("2 and 4 bar sections preserve saved IDs and original measure numbers", () 
     );
     assert.equal(selected[0].number, r.start + 1);
     assert.equal(selected.at(-1).number, r.end);
+  }
+});
+import { fingering } from "./src/lessons.ts";
+import { coursePhase, courses, tasks } from "./src/practice.ts";
+test("C5 uses L2 only. D4 and D5 differ only by thumb. Staff ascends in steps.", () => {
+  assert.equal(fingering[7].main, "010000");
+  assert.equal(fingering[8].main, fingering[6].main);
+  assert.deepEqual(
+    [6, 8].map((i) => fingering[i].thumb),
+    [false, true],
+  );
+  assert.deepEqual(
+    [6, 5, 4, 3, 2, 1, 7, 8].map((i) => fingering[i].y),
+    [65, 60, 55, 50, 45, 40, 35, 30],
+  );
+  assert.equal(lessons.length, 11 + tasks.length);
+  assert(!lessons[16][3][0].includes("8"));
+  assert(lessons[16][3][1].includes("8"));
+  assert.equal(lessons[15][3][0].replace(/[-0]/g, ""), "6543217887123456");
+});
+test("timed practice uses the selected duration and switches at phrase boundaries", () => {
+  for (const [i, c] of courses.entries()) {
+    const endWarm = c.minutes * 60 - c.warm;
+    assert.deepEqual(
+      [endWarm + 1, endWarm, c.solo + 1, c.solo].map((t) => coursePhase(i, t)),
+      [0, 1, 1, 2],
+    );
   }
 });

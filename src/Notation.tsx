@@ -1,6 +1,7 @@
+import { fingering } from "./lessons";
 import type { NoteEvent } from "./model/types";
 export function Mark({ note }: { note: NoteEvent }) {
-  const y = 40 + 5 * (note.finger - 1);
+  const y = fingering[note.finger].y;
   const d = note.durationTick / 960;
   return (
     <svg
@@ -29,7 +30,7 @@ export function Mark({ note }: { note: NoteEvent }) {
             fill={d === 1 ? "currentColor" : "#1a1b2c"}
           />
           <path
-            d={"M21 " + y + "v-30"}
+            d={y <= 40 ? "M9 " + y + "v30" : "M21 " + y + "v-30"}
             stroke="currentColor"
             strokeWidth="1.7"
           />

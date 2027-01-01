@@ -1077,3 +1077,172 @@ article .diagram {
     padding: 4px;
   }
 }
+.study,
+.assignment,
+.assist,
+.durations,
+.chapters,
+.tryNotes,
+.phases li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.study {
+  justify-content: space-between;
+  margin: -4px 0 16px;
+}
+.assignment,
+.assist,
+.durations,
+.chapters {
+  background: #10121f;
+  border: 1px solid #303348;
+  padding: 4px;
+  border-radius: 13px;
+}
+.assignment button,
+.tip,
+.assist button,
+.durations button,
+.chapters button,
+.tryNotes button {
+  font-size: 13px;
+  color: #bec2d7;
+  padding: 9px 15px;
+}
+.assignment b {
+  font-size: 14px;
+  color: var(--purple);
+}
+.assignment small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.assignment button[aria-pressed="true"],
+.assist button[aria-pressed="true"],
+.durations button[aria-pressed="true"] {
+  background: #383054;
+  color: #e4d8ff;
+}
+.tip svg.lucide,
+.tryNotes svg.lucide {
+  width: 16px;
+  color: var(--purple);
+}
+.assist {
+  width: max-content;
+  max-width: 100%;
+  margin-top: 12px;
+  gap: 2px;
+  padding: 3px;
+}
+.assist button {
+  font-size: 12px;
+  padding: 5px 12px;
+}
+.scoreOnly {
+  grid-template-columns: minmax(0, 1fr);
+}
+.scoreOnly .staff .bar {
+  height: 144px;
+}
+.scoreOnly .staff.bars {
+  height: auto;
+}
+.scoreOnly .staff .ending {
+  height: 144px;
+}
+.scoreOnly .staff .note {
+  height: 100%;
+}
+.thumb text {
+  font-weight: 700;
+}
+.durations button,
+.chapters button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 8px 5px;
+}
+.phases {
+  padding: 0;
+  margin: 15px 0 0;
+}
+.phases li {
+  justify-content: space-between;
+  color: #c8cde0;
+  font-size: 14px;
+  padding: 6px 2px;
+}
+.phases b {
+  color: var(--purple);
+}
+.tryNotes {
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+}
+.tryNotes button {
+  background: #2b2f46;
+  padding: 8px;
+}
+article .toggle + p {
+  margin-top: 12px;
+}
+@media (max-width: 700px) {
+  .study {
+    gap: 3px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+  }
+  .assignment {
+    gap: 3px;
+  }
+  .assignment small {
+    display: none;
+  }
+  .assignment button,
+  .tip {
+    padding: 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .tip svg.lucide {
+    display: none;
+  }
+  .assist button {
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+  .scoreOnly .staff .bar,
+  .scoreOnly .staff .ending {
+    height: 114px;
+  }
+}
+@media (max-width: 410px) {
+  header .wrap {
+    gap: 2px;
+  }
+  nav {
+    gap: 1px;
+  }
+  nav button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .logo {
+    font-size: 16px;
+  }
+  .logo svg.lucide {
+    width: 19px;
+  }
+  .device button {
+    padding: 1px;
+  }
+  .device svg.lucide {
+    width: 18px;
+  }
+  .sub button {
+    font-size: 12px;
+  }
+}
