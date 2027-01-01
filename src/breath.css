@@ -1,0 +1,239 @@
+.breath {
+  padding: 26px 0 48px;
+  --mint: #63e3cb;
+}
+.breath .btitle {
+  margin-bottom: 18px;
+}
+.breath h1 {
+  font-size: clamp(21px, 3vw, 30px);
+  margin: 6px 0 0;
+}
+.breath h2 {
+  margin: 0;
+  font-size: 19px;
+  gap: 8px;
+}
+.breath p,
+.breath details,
+.devices {
+  color: #bec3d8;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 8px 0;
+}
+.breath .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.breath button {
+  padding: 11px 16px;
+  border-radius: 11px;
+  font-weight: 700;
+}
+.breath .usb,
+.breath .bstart {
+  background: #bca6ff;
+  color: #1a1231;
+}
+.bpanel {
+  background: linear-gradient(135deg, #1e2134, #171a2c);
+  border: 1px solid #31354c;
+  padding: 24px;
+  border-radius: 21px;
+  min-width: 0;
+}
+.connection {
+  padding: 10px 22px;
+  margin-bottom: 18px;
+}
+.breath summary {
+  color: var(--purple);
+  cursor: pointer;
+}
+.devices,
+.devices label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.devices label {
+  min-width: 0;
+  max-width: 100%;
+}
+.devices select {
+  border: 1px solid #414561;
+  border-radius: 8px;
+  padding: 7px;
+  max-width: min(230px, 100%);
+  color: white;
+}
+.bgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+}
+.btag {
+  background: #302b4c;
+  padding: 5px 12px;
+  border-radius: 20px;
+  color: #d1bcff;
+  font-size: 13px;
+}
+.bmeasure {
+  margin: 24px 0 10px;
+  color: #adb2cc;
+  font-size: 13px;
+}
+.bmeasure strong {
+  color: var(--mint);
+  font-size: 34px;
+}
+.bcue {
+  font-size: 20px;
+  font-weight: bold;
+  color: white;
+}
+.bmeter {
+  height: 9px;
+  border-radius: 10px;
+  background: #343950;
+  overflow: hidden;
+}
+.bmeter i {
+  display: block;
+  background: var(--mint);
+  height: 100%;
+}
+.bkey {
+  display: flex;
+  gap: 14px;
+  margin: 24px 0 8px;
+  font-size: 13px;
+  color: var(--purple);
+}
+.bkey span:nth-child(2) {
+  color: var(--mint);
+}
+.bkey span:last-child {
+  margin-left: auto;
+  color: #c0c4de;
+}
+.bplot {
+  width: 100%;
+  background: #111422;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.breath .bstart {
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px;
+}
+.bmenu h2 {
+  margin-bottom: 12px;
+}
+.bmenu button {
+  width: 100%;
+  justify-content: flex-start;
+  color: #c3c9df;
+  font-size: 14px;
+}
+.bmenu button[aria-pressed="true"] {
+  background: #383052;
+}
+.bmenu .toggle i {
+  margin-left: auto;
+}
+.bbase {
+  margin: 14px 0;
+  border-block: 1px solid #393c55;
+  padding: 16px 0 6px;
+  font-size: 14px;
+}
+.bbase input {
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--purple);
+}
+.bbase button {
+  background: #2c3048;
+  justify-content: center;
+}
+.bmenu p {
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  header nav {
+    gap: 4px;
+  }
+  header nav button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 800px) {
+  .bgrid {
+    grid-template-columns: 1fr;
+  }
+  .bpanel {
+    padding: 15px;
+  }
+  .breath .usb {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .breath .row {
+    flex-wrap: wrap;
+  }
+  .breath h2,
+  .bcue {
+    font-size: 16px;
+  }
+  .bmeasure strong {
+    font-size: 24px;
+  }
+  .bkey {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .breath .bplot {
+    padding: 10px;
+  }
+}
+@media (max-width: 620px) {
+  header .wrap.row {
+    display: grid;
+    height: auto;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding-top: 4px;
+  }
+  header .logo {
+    justify-self: start;
+  }
+  header nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    height: 42px;
+  }
+  header nav button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+}
+.breath .usb:hover:not(:disabled),
+.breath .bstart:hover:not(:disabled) {
+  background: #d3c4ff;
+  color: #161029;
+}
+@media (max-width: 355px) {
+  header nav button {
+    font-size: 11px;
+    padding: 0 2px;
+  }
+  header nav {
+    gap: 0;
+  }
+}

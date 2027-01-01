@@ -1,3 +1,4 @@
+import { Breath } from "./Breath";
 import { courses, coursePhase, stageNames, tasks, tips } from "./practice";
 import { fingering } from "./lessons";
 import { Fragment } from "react";
@@ -196,6 +197,7 @@ function Diagram({ n, octave = false }: { n: number; octave?: boolean }) {
 function App() {
   const [p, set] = useState(() => ({ ...defaults, ...load("fs1", defaults) })),
     [log, logs] = useState(() => load<Log[]>("history1", []));
+  const [breathing, setBreathing] = useState(false);
   const [modal, show] = useState(""),
     [playing, run] = useState(false),
     [beat, at] = useState(0),
@@ -292,6 +294,7 @@ function App() {
     patch(d);
   }
   function select(i: number, variant = 0) {
+    setBreathing(false);
     change({ id: i, v: variant, part: 0, last: "" });
     show("");
   }
@@ -394,6 +397,7 @@ function App() {
       if (
         e.code === "Space" &&
         !modal &&
+        !breathing &&
         !e.repeat &&
         e.target === document.body
       ) {
@@ -405,6 +409,7 @@ function App() {
     return () => document.removeEventListener("keydown", keyboard);
   });
   const home = () => {
+    setBreathing(false);
     pause(true);
     show("");
   };
@@ -438,14 +443,24 @@ function App() {
               return (
                 <button
                   key={m}
-                  className={i === 0 ? "chosen" : ""}
-                  onClick={() => (i ? open(m) : show(""))}
+                  className={i === 0 && !breathing ? "chosen" : ""}
+                  onClick={() => (i ? open(m) : setBreathing(false))}
                 >
                   <Icon />
                   {m}
                 </button>
               );
             })}
+            <button
+              className={breathing ? "chosen" : ""}
+              onClick={() => {
+                pause(true);
+                setBreathing(true);
+              }}
+            >
+              <Wind />
+              息の練習
+            </button>
           </nav>
           <div className="row device">
             <button onClick={() => open("楽器と表示")}>
@@ -459,437 +474,454 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
-        <section className="hero">
-          <div className="eyebrow">
-            <span />
-            LESSON {pad(id + 1)} <b /> 第{id < 6 ? 1 : id < 11 ? 2 : 3}章
-          </div>
-          <h1>{title}</h1>
-          <p>
-            {bare
-              ? "音符の高さと休符を見て、次の入りを先読みしましょう。"
-              : hint}
-          </p>
-          <div className="heroActions">
-            <button className="outline" onClick={() => open("吹き方ガイド")}>
-              <BookOpen size={17} />
-              吹き方ガイド
-              <ChevronRight size={15} />
-            </button>
-            <button
-              className="outline"
-              onClick={() => open("時間を選んで練習")}
-            >
-              <Timer />
-              {plan.minutes}分練習
-            </button>
-          </div>
-        </section>
-        {chapter3 && (
-          <div className="study">
-            <div className="assignment" role="group" aria-label="練習課題">
-              {task.map((t, i) => (
-                <button
-                  key={i}
-                  aria-pressed={v === i}
-                  onClick={() => {
-                    if (v !== i) change({ v: i, part: 0, last: "" });
-                  }}
-                >
-                  <b>{i ? "B" : "A"}</b>
-                  {t}
-                  <small>{lessons[id][3][i].length / 4}小節</small>
-                </button>
-              ))}
+      {breathing ? (
+        <Breath />
+      ) : (
+        <main className="wrap">
+          <section className="hero">
+            <div className="eyebrow">
+              <span />
+              LESSON {pad(id + 1)} <b /> 第{id < 6 ? 1 : id < 11 ? 2 : 3}章
             </div>
-            <button className="tip" onClick={() => open("練習のコツ")}>
-              <BookOpen />
-              練習のコツ
-            </button>
-          </div>
-        )}
-        <div className={"grid" + (bare ? " scoreOnly" : "")}>
-          <section className="panel player">
-            <div className="row">
-              <h2>
-                <AudioLines />
-                フレーズ練習
-              </h2>
-              <div className="switch">
-                {["カード", "五線譜"].map((a, i) => (
-                  <button
-                    key={a}
-                    className={staff === !!i ? "on" : ""}
-                    disabled={soloOnly}
-                    onClick={() =>
-                      patch(
-                        i ? { staff: true } : { staff: false, labels: true },
-                      )
-                    }
-                  >
-                    {a}
-                  </button>
-                ))}
-              </div>
+            <h1>{title}</h1>
+            <p>
+              {bare
+                ? "音符の高さと休符を見て、次の入りを先読みしましょう。"
+                : hint}
+            </p>
+            <div className="heroActions">
+              <button className="outline" onClick={() => open("吹き方ガイド")}>
+                <BookOpen size={17} />
+                吹き方ガイド
+                <ChevronRight size={15} />
+              </button>
               <button
-                className="heart"
-                aria-pressed={favorite}
-                title="お気に入り"
-                onClick={() =>
-                  patch({
-                    fav: favorite
-                      ? p.fav.filter((f) => f !== key)
-                      : [...p.fav, key],
-                  })
-                }
+                className="outline"
+                onClick={() => open("時間を選んで練習")}
               >
-                <Heart fill={favorite ? "currentColor" : "none"} />
+                <Timer />
+                {plan.minutes}分練習
               </button>
-            </div>
-            {staff && (
-              <div className="assist" role="group" aria-label="譜読みの補助">
-                {["音名＋運指", "運指のみ", "五線譜のみ"].map((t, i) => (
-                  <button
-                    key={t}
-                    disabled={soloOnly}
-                    aria-pressed={labels === (i === 0) && fingers === (i !== 2)}
-                    onClick={() => patch({ labels: i === 0, fingers: i !== 2 })}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!!secs && (
-              <div className="row course">
-                <span>
-                  {Math.floor(secs / 60)}:{pad(secs % 60)}　{stageNames[phase]}
-                </span>
-                <button onClick={() => open("練習を記録")}>ここまで</button>
-              </div>
-            )}
-            <div className="row sub">
-              <span className="badge">{status}</span>
-              <span>
-                {p.auto ? "聴く → 吹く" : "合奏"}　·　{instruments[inst]}
-              </span>
-              {total > 2 && (
-                <select
-                  aria-label="反復区間"
-                  value={p.part}
-                  onChange={(e) => change({ part: +e.target.value })}
-                >
-                  {ranges.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-              {!chapter3 && (
-                <button onClick={() => change({ v: 1 - v })}>
-                  <Shuffle size={15} />
-                  別のフレーズ
-                </button>
-              )}
-            </div>
-            <div className={paired ? "reader paired" : "reader"}>
-              {rows.map((indices, slot) => {
-                const current = indices.includes(bar);
-                return (
-                  <section
-                    key={slot}
-                    className={"system " + (current ? "current" : "upcoming")}
-                    aria-current={current ? "step" : undefined}
-                  >
-                    {paired && (
-                      <div className="rowLabel">
-                        <b>
-                          {indices.length
-                            ? current
-                              ? playing && beat >= 0
-                                ? "演奏中"
-                                : "現在"
-                              : "次の段"
-                            : "終わり"}
-                        </b>
-                        {indices.length > 0 && (
-                          <span>
-                            {pad(indices[0] + range.start + 1)}
-                            {indices.length > 1
-                              ? " – " +
-                                pad(
-                                  indices[indices.length - 1] + range.start + 1,
-                                )
-                              : ""}{" "}
-                            小節
-                          </span>
-                        )}
-                        {current && (
-                          <span className="track">
-                            {Math.floor(bar / (small ? 1 : 2)) + 1} /{" "}
-                            {Math.ceil(score.measures.length / (small ? 1 : 2))}{" "}
-                            段
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    <div className={"bars " + (staff ? "staff" : "")}>
-                      {!indices.length && (
-                        <div className="ending">
-                          <Music /> 最後の段です
-                        </div>
-                      )}
-                      {indices.map((idx) => {
-                        const m = score.measures[idx];
-                        return (
-                          <div
-                            key={m.index}
-                            data-measure={m.number}
-                            className="bar"
-                          >
-                            {staff && <Clef />}
-                            {m.notes.map((o) => (
-                              <button
-                                key={o.id}
-                                style={{ flex: o.durationTick / 960 }}
-                                className={
-                                  "note " +
-                                  (active === o ? "active " : "") +
-                                  (o.isRest ? "rest" : "")
-                                }
-                                onClick={() => {
-                                  pause();
-                                  at(idx * 4 + o.beat - 1);
-                                  if (o.finger) listen(o.finger);
-                                }}
-                                title={
-                                  o.isRest
-                                    ? "休む"
-                                    : labels
-                                      ? names[o.finger] + "を聴く"
-                                      : "音を聴く"
-                                }
-                              >
-                                {staff ? (
-                                  <>
-                                    <Mark note={o} />
-                                    <small>{labels && names[o.finger]}</small>
-                                  </>
-                                ) : (
-                                  <>
-                                    {o.isRest ? (
-                                      <>
-                                        <Wind size={25} />
-                                        <small>休み</small>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <strong>
-                                          {labels ? names[o.finger] : <Music />}
-                                        </strong>
-                                        <small>
-                                          {labels ? keys[o.finger] : "吹く"}
-                                        </small>
-                                      </>
-                                    )}
-                                  </>
-                                )}
-                                <div className="beats">
-                                  {Array.from(
-                                    { length: o.durationTick / 960 },
-                                    (_, i) => (
-                                      <i
-                                        key={i}
-                                        className={
-                                          active === o &&
-                                          pos % 4 === o.beat - 1 + i
-                                            ? "now"
-                                            : ""
-                                        }
-                                      />
-                                    ),
-                                  )}
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-            <div className="row time">
-              <span>
-                {pad(range.start + bar + 1)} / {pad(total)} 小節
-              </span>
-              <input
-                aria-label="再生位置"
-                type="range"
-                min="0"
-                max={size - 1}
-                value={pos}
-                style={{
-                  background:
-                    "linear-gradient(to right,var(--purple) " +
-                    (pos / (size - 1)) * 100 +
-                    "%,#35394e 0)",
-                }}
-                onChange={(e) => {
-                  pause();
-                  at(+e.target.value);
-                }}
-              />
-              <span>{(pos % 4) + 1} / 4 拍</span>
-            </div>
-            <div className="transport">
-              <div className="tempo">
-                <button
-                  title="テンポを下げる"
-                  disabled={bpm <= 40}
-                  onClick={() => change({ bpm: bpm - 5 })}
-                >
-                  <Minus />
-                </button>
-                <b>
-                  {bpm}
-                  <small>BPM</small>
-                </b>
-                <button
-                  title="テンポを上げる"
-                  disabled={bpm >= 140}
-                  onClick={() => change({ bpm: bpm + 5 })}
-                >
-                  <Plus />
-                </button>
-              </div>
-              <div className="central">
-                <button title="最初に戻る" onClick={() => pause(true)}>
-                  <RotateCcw />
-                </button>
-                <button
-                  className="play"
-                  title={playing ? "一時停止" : "再生"}
-                  onClick={play}
-                >
-                  {playing ? (
-                    <Pause fill="currentColor" />
-                  ) : (
-                    <Play fill="currentColor" />
-                  )}
-                </button>
-                <button
-                  disabled={!!secs}
-                  title="リピート"
-                  aria-pressed={p.repeat}
-                  onClick={() => patch({ repeat: !p.repeat })}
-                >
-                  <Repeat2 />
-                </button>
-              </div>
-              <button className="mix" onClick={() => open("ミキサー")}>
-                <SlidersHorizontal />
-                <span>音の設定</span>
-              </button>
-            </div>
-            <div className="bottom row">
-              <label>
-                <Headphones size={18} />
-                <select
-                  aria-label="伴奏スタイル"
-                  value={p.style}
-                  onChange={(e) => patch({ style: +e.target.value })}
-                >
-                  {styles.map((s, i) => (
-                    <option key={s} value={i}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {toggle("guide", "見本")}
-              {toggle("band", "伴奏")}
             </div>
           </section>
-          {!bare && (
-            <section className="panel side">
+          {chapter3 && (
+            <div className="study">
+              <div className="assignment" role="group" aria-label="練習課題">
+                {task.map((t, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={v === i}
+                    onClick={() => {
+                      if (v !== i) change({ v: i, part: 0, last: "" });
+                    }}
+                  >
+                    <b>{i ? "B" : "A"}</b>
+                    {t}
+                    <small>{lessons[id][3][i].length / 4}小節</small>
+                  </button>
+                ))}
+              </div>
+              <button className="tip" onClick={() => open("練習のコツ")}>
+                <BookOpen />
+                練習のコツ
+              </button>
+            </div>
+          )}
+          <div className={"grid" + (bare ? " scoreOnly" : "")}>
+            <section className="panel player">
               <div className="row">
                 <h2>
-                  <Hand />
-                  運指ガイド
+                  <AudioLines />
+                  フレーズ練習
                 </h2>
+                <div className="switch">
+                  {["カード", "五線譜"].map((a, i) => (
+                    <button
+                      key={a}
+                      className={staff === !!i ? "on" : ""}
+                      disabled={soloOnly}
+                      onClick={() =>
+                        patch(
+                          i ? { staff: true } : { staff: false, labels: true },
+                        )
+                      }
+                    >
+                      {a}
+                    </button>
+                  ))}
+                </div>
                 <button
-                  title="運指の表示設定"
-                  onClick={() => open("楽器と表示")}
+                  className="heart"
+                  aria-pressed={favorite}
+                  title="お気に入り"
+                  onClick={() =>
+                    patch({
+                      fav: favorite
+                        ? p.fav.filter((f) => f !== key)
+                        : [...p.fav, key],
+                    })
+                  }
                 >
-                  <Settings2 />
+                  <Heart fill={favorite ? "currentColor" : "none"} />
                 </button>
               </div>
-              <div className="diagramArea">
-                {p.fingers ? (
-                  <Diagram n={n} octave={id >= 13} />
-                ) : (
-                  <button onClick={() => patch({ fingers: true })}>
-                    <EyeOff />
-                    表示する
+              {staff && (
+                <div className="assist" role="group" aria-label="譜読みの補助">
+                  {["音名＋運指", "運指のみ", "五線譜のみ"].map((t, i) => (
+                    <button
+                      key={t}
+                      disabled={soloOnly}
+                      aria-pressed={
+                        labels === (i === 0) && fingers === (i !== 2)
+                      }
+                      onClick={() =>
+                        patch({ labels: i === 0, fingers: i !== 2 })
+                      }
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!!secs && (
+                <div className="row course">
+                  <span>
+                    {Math.floor(secs / 60)}:{pad(secs % 60)}　
+                    {stageNames[phase]}
+                  </span>
+                  <button onClick={() => open("練習を記録")}>ここまで</button>
+                </div>
+              )}
+              <div className="row sub">
+                <span className="badge">{status}</span>
+                <span>
+                  {p.auto ? "聴く → 吹く" : "合奏"}　·　{instruments[inst]}
+                </span>
+                {total > 2 && (
+                  <select
+                    aria-label="反復区間"
+                    value={p.part}
+                    onChange={(e) => change({ part: +e.target.value })}
+                  >
+                    {ranges.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {!chapter3 && (
+                  <button onClick={() => change({ v: 1 - v })}>
+                    <Shuffle size={15} />
+                    別のフレーズ
                   </button>
                 )}
-                <div className="pitch">
-                  {labels || !n ? (
-                    <>
-                      <strong>{n ? names[n] : <Wind size={40} />}</strong>
-                      <b>{n ? keys[n] : "休み"}</b>
-                    </>
-                  ) : (
-                    <Music />
-                  )}
-                  <button
-                    disabled={!n}
-                    title="見本音を聴く"
-                    onClick={() => listen(n)}
-                  >
-                    <Volume2 size={19} />
-                  </button>
-                  <span>
-                    次の音　{labels && next ? names[next] : next ? "♪" : "—"}
-                  </span>
-                </div>
               </div>
-              <div className="instruction">
-                <span />
-                <div>
-                  {!n
-                    ? "指を休めて息継ぎ"
-                    : !p.fingers
-                      ? "標準運指"
-                      : fingering[n].text}
+              <div className={paired ? "reader paired" : "reader"}>
+                {rows.map((indices, slot) => {
+                  const current = indices.includes(bar);
+                  return (
+                    <section
+                      key={slot}
+                      className={"system " + (current ? "current" : "upcoming")}
+                      aria-current={current ? "step" : undefined}
+                    >
+                      {paired && (
+                        <div className="rowLabel">
+                          <b>
+                            {indices.length
+                              ? current
+                                ? playing && beat >= 0
+                                  ? "演奏中"
+                                  : "現在"
+                                : "次の段"
+                              : "終わり"}
+                          </b>
+                          {indices.length > 0 && (
+                            <span>
+                              {pad(indices[0] + range.start + 1)}
+                              {indices.length > 1
+                                ? " – " +
+                                  pad(
+                                    indices[indices.length - 1] +
+                                      range.start +
+                                      1,
+                                  )
+                                : ""}{" "}
+                              小節
+                            </span>
+                          )}
+                          {current && (
+                            <span className="track">
+                              {Math.floor(bar / (small ? 1 : 2)) + 1} /{" "}
+                              {Math.ceil(
+                                score.measures.length / (small ? 1 : 2),
+                              )}{" "}
+                              段
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className={"bars " + (staff ? "staff" : "")}>
+                        {!indices.length && (
+                          <div className="ending">
+                            <Music /> 最後の段です
+                          </div>
+                        )}
+                        {indices.map((idx) => {
+                          const m = score.measures[idx];
+                          return (
+                            <div
+                              key={m.index}
+                              data-measure={m.number}
+                              className="bar"
+                            >
+                              {staff && <Clef />}
+                              {m.notes.map((o) => (
+                                <button
+                                  key={o.id}
+                                  style={{ flex: o.durationTick / 960 }}
+                                  className={
+                                    "note " +
+                                    (active === o ? "active " : "") +
+                                    (o.isRest ? "rest" : "")
+                                  }
+                                  onClick={() => {
+                                    pause();
+                                    at(idx * 4 + o.beat - 1);
+                                    if (o.finger) listen(o.finger);
+                                  }}
+                                  title={
+                                    o.isRest
+                                      ? "休む"
+                                      : labels
+                                        ? names[o.finger] + "を聴く"
+                                        : "音を聴く"
+                                  }
+                                >
+                                  {staff ? (
+                                    <>
+                                      <Mark note={o} />
+                                      <small>{labels && names[o.finger]}</small>
+                                    </>
+                                  ) : (
+                                    <>
+                                      {o.isRest ? (
+                                        <>
+                                          <Wind size={25} />
+                                          <small>休み</small>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <strong>
+                                            {labels ? (
+                                              names[o.finger]
+                                            ) : (
+                                              <Music />
+                                            )}
+                                          </strong>
+                                          <small>
+                                            {labels ? keys[o.finger] : "吹く"}
+                                          </small>
+                                        </>
+                                      )}
+                                    </>
+                                  )}
+                                  <div className="beats">
+                                    {Array.from(
+                                      { length: o.durationTick / 960 },
+                                      (_, i) => (
+                                        <i
+                                          key={i}
+                                          className={
+                                            active === o &&
+                                            pos % 4 === o.beat - 1 + i
+                                              ? "now"
+                                              : ""
+                                          }
+                                        />
+                                      ),
+                                    )}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+              <div className="row time">
+                <span>
+                  {pad(range.start + bar + 1)} / {pad(total)} 小節
+                </span>
+                <input
+                  aria-label="再生位置"
+                  type="range"
+                  min="0"
+                  max={size - 1}
+                  value={pos}
+                  style={{
+                    background:
+                      "linear-gradient(to right,var(--purple) " +
+                      (pos / (size - 1)) * 100 +
+                      "%,#35394e 0)",
+                  }}
+                  onChange={(e) => {
+                    pause();
+                    at(+e.target.value);
+                  }}
+                />
+                <span>{(pos % 4) + 1} / 4 拍</span>
+              </div>
+              <div className="transport">
+                <div className="tempo">
+                  <button
+                    title="テンポを下げる"
+                    disabled={bpm <= 40}
+                    onClick={() => change({ bpm: bpm - 5 })}
+                  >
+                    <Minus />
+                  </button>
+                  <b>
+                    {bpm}
+                    <small>BPM</small>
+                  </b>
+                  <button
+                    title="テンポを上げる"
+                    disabled={bpm >= 140}
+                    onClick={() => change({ bpm: bpm + 5 })}
+                  >
+                    <Plus />
+                  </button>
                 </div>
+                <div className="central">
+                  <button title="最初に戻る" onClick={() => pause(true)}>
+                    <RotateCcw />
+                  </button>
+                  <button
+                    className="play"
+                    title={playing ? "一時停止" : "再生"}
+                    onClick={play}
+                  >
+                    {playing ? (
+                      <Pause fill="currentColor" />
+                    ) : (
+                      <Play fill="currentColor" />
+                    )}
+                  </button>
+                  <button
+                    disabled={!!secs}
+                    title="リピート"
+                    aria-pressed={p.repeat}
+                    onClick={() => patch({ repeat: !p.repeat })}
+                  >
+                    <Repeat2 />
+                  </button>
+                </div>
+                <button className="mix" onClick={() => open("ミキサー")}>
+                  <SlidersHorizontal />
+                  <span>音の設定</span>
+                </button>
+              </div>
+              <div className="bottom row">
+                <label>
+                  <Headphones size={18} />
+                  <select
+                    aria-label="伴奏スタイル"
+                    value={p.style}
+                    onChange={(e) => patch({ style: +e.target.value })}
+                  >
+                    {styles.map((s, i) => (
+                      <option key={s} value={i}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {toggle("guide", "見本")}
+                {toggle("band", "伴奏")}
               </div>
             </section>
-          )}
-        </div>
-        <footer className="row">
-          <button disabled={!id} onClick={() => select(id - 1)}>
-            <ChevronLeft />
-            前のレッスン
-          </button>
-          <button className="save" onClick={() => open("練習を記録")}>
-            <Check />
-            練習を記録
-          </button>
-          <button
-            disabled={id === lessons.length - 1}
-            onClick={() => select(id + 1)}
-          >
-            次のレッスン
-            <ChevronRight />
-          </button>
-        </footer>
-        {error && <p>{error}</p>}
-      </main>
+            {!bare && (
+              <section className="panel side">
+                <div className="row">
+                  <h2>
+                    <Hand />
+                    運指ガイド
+                  </h2>
+                  <button
+                    title="運指の表示設定"
+                    onClick={() => open("楽器と表示")}
+                  >
+                    <Settings2 />
+                  </button>
+                </div>
+                <div className="diagramArea">
+                  {p.fingers ? (
+                    <Diagram n={n} octave={id >= 13} />
+                  ) : (
+                    <button onClick={() => patch({ fingers: true })}>
+                      <EyeOff />
+                      表示する
+                    </button>
+                  )}
+                  <div className="pitch">
+                    {labels || !n ? (
+                      <>
+                        <strong>{n ? names[n] : <Wind size={40} />}</strong>
+                        <b>{n ? keys[n] : "休み"}</b>
+                      </>
+                    ) : (
+                      <Music />
+                    )}
+                    <button
+                      disabled={!n}
+                      title="見本音を聴く"
+                      onClick={() => listen(n)}
+                    >
+                      <Volume2 size={19} />
+                    </button>
+                    <span>
+                      次の音　{labels && next ? names[next] : next ? "♪" : "—"}
+                    </span>
+                  </div>
+                </div>
+                <div className="instruction">
+                  <span />
+                  <div>
+                    {!n
+                      ? "指を休めて息継ぎ"
+                      : !p.fingers
+                        ? "標準運指"
+                        : fingering[n].text}
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+          <footer className="row">
+            <button disabled={!id} onClick={() => select(id - 1)}>
+              <ChevronLeft />
+              前のレッスン
+            </button>
+            <button className="save" onClick={() => open("練習を記録")}>
+              <Check />
+              練習を記録
+            </button>
+            <button
+              disabled={id === lessons.length - 1}
+              onClick={() => select(id + 1)}
+            >
+              次のレッスン
+              <ChevronRight />
+            </button>
+          </footer>
+          {error && <p>{error}</p>}
+        </main>
+      )}
       {modal && (
         <dialog
           open

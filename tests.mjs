@@ -121,3 +121,32 @@ test("timed practice uses the selected duration and switches at phrase boundarie
     );
   }
 });
+
+import { BreathInput, goal, exercises, pressure } from "./src/breathMidi.ts";
+test("MIDI: separate notes, CCs, pressure and silence", () => {
+  const b = new BreathInput();
+  const read = (...data) => b.read(Uint8Array.from(data), "");
+  read(145, 60, 125);
+  read(177, 7, 100);
+  assert.equal(b.source, "");
+  read(177, 2, 45);
+  assert.equal(b.value, 45);
+  read(145, 60, 0);
+  assert.equal(b.value, 0);
+  read(208, 62);
+  assert.equal(b.source, pressure);
+  read(176, 123, 0);
+  assert.equal(b.value, 0);
+  read(176, 11, 86);
+  assert.equal(b.value, 86);
+  b.read(Uint8Array.from([176, 7, 52]), "CC7");
+  assert.equal(b.value, 52);
+});
+test("Breath exercise shapes are bounded and follow the reference", () => {
+  assert.equal(goal(0, 0.5, 49), 49);
+  assert.equal(goal(1, 0, 60), 30);
+  assert.equal(goal(2, 1, 60), 27);
+  assert.equal(goal(3, 0.5, 60), 75);
+  for (let i = 0; i < exercises.length; i++)
+    for (let t = 0; t <= 100; t++) assert(goal(i, t / 100, 100) <= 127);
+});
