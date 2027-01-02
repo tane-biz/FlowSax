@@ -22,7 +22,7 @@ function monitor() {
       ),
   };
 }
-export function Breath() {
+export function Breath({ onComplete }: { onComplete: () => void }) {
   const [access, setAccess] = useState<MIDIAccess>(),
     [ports, setPorts] = useState<MIDIInput[]>([]),
     [port, setPort] = useState<MIDIInput>();
@@ -153,6 +153,14 @@ export function Breath() {
   const elapsed = start === null ? -3 : (time - start) / 1000 - 3;
   const done = elapsed >= repeats * 10,
     run = start !== null && !done;
+  const completed = useRef<number | null>(null);
+  useEffect(() => {
+    if (done && completed.current !== start) {
+      completed.current = start;
+      onComplete();
+    }
+  }, [done, start, onComplete]);
+
   useEffect(() => {
     if (!port) return;
     const id = setInterval(

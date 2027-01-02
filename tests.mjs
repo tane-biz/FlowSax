@@ -208,3 +208,95 @@ test("Advanced curriculum, notation and inclusive ranges", () => {
       );
     }
 });
+
+import {
+  after,
+  rate,
+  roll,
+  makePlan,
+  adjust,
+  migrate,
+  recordReview,
+  mark,
+  support,
+} from "./src/review.ts";
+test("Calendar and evaluation intervals, including a same-day correction", () => {
+  assert.equal(after("2024-02-28", 1), "2024-02-29");
+  assert.equal(after("2025-12-31", 1), "2026-01-01");
+  let r = rate(undefined, 12, 1, "2026-01-01", 2);
+  assert.equal(r.due, "2026-01-04");
+  assert.deepEqual(rate(r, 12, 1, r.day, 2), r);
+  r = rate(r, 12, 1, r.day, 1);
+  assert.equal(r.due, "2026-01-03");
+  for (const days of [5, 14, 30, 30]) {
+    const day = r.due;
+    r = rate(r, 12, 1, day, 2);
+    assert.equal(r.due, after(day, days));
+  }
+  assert.equal(support(r.stage).guide, false);
+  assert.equal(rate(r, 12, 1, "2026-05-05", 0).due, "2026-05-06");
+});
+test("Daily practice plans retain completion, respect budget, and roll forward", () => {
+  const day = "2026-01-09";
+  let j = {
+    through: 13,
+    reviews: {},
+    plan: makePlan(day, 15, {}, 13, 36, ["3-1"]),
+  };
+  assert.deepEqual(
+    j.plan.items.map((t) => t.id),
+    [-1, 12, 11, 10, 13, 3],
+  );
+  j = mark(j, 0, true);
+  j = recordReview(j, 12, 1, day, 0, 1);
+  j = adjust(j, 10, 13, 36, []);
+  assert.equal(j.plan.items.filter((t) => t.done).length, 2);
+  assert.equal(
+    j.plan.items.reduce((a, t) => a + t.minutes, 0),
+    10,
+  );
+  assert.equal(roll(j, day, 36, []), j);
+  const next = roll(j, after(day, 1), 36, []);
+  assert.equal(next.plan.items[1].id, 12);
+  assert.equal(next.plan.items[1].v, 1);
+  assert(!next.plan.items.some((t) => t.done || t.kind === "new"));
+  for (const n of [0, 1, 2, 3, 13, 36])
+    for (const min of [10, 15]) {
+      const plan = makePlan(day, min, {}, n, 36, []);
+      assert.equal(
+        plan.items.reduce((a, t) => a + t.minutes, 0),
+        min,
+      );
+      assert(plan.items.every((t) => t.minutes > 0 && t.id < 36));
+    }
+});
+test("Import legacy assessments and pace new work", () => {
+  const log = ["もう一度", "見本なしで吹けた", "ちょうどいい"].map(
+    (result, i) => ({
+      result,
+      p: { id: 7 - i, v: 0 },
+      time: new Date(2026, 0, 7 - 2 * i, 12).getTime(),
+    }),
+  );
+  const r = migrate(log);
+  assert.equal(r[7].due, "2026-01-08");
+  assert.equal(r[6].due, "2026-01-08");
+  assert(
+    !makePlan("2026-01-07", 15, r, 0, 36, []).items.some(
+      (t) => t.kind === "new",
+    ),
+  );
+});
+import { finishedBreath } from "./src/review.ts";
+test("Two breath sessions complete the warm-up even across a change of duration", () => {
+  const j = {
+    through: 0,
+    reviews: {},
+    plan: makePlan("2026-05-01", 15, {}, 0, 36, []),
+  };
+  const first = finishedBreath(j);
+  assert(!first.plan.items[0].done);
+  const second = finishedBreath(adjust(first, 10, 0, 36, []));
+  assert(second.plan.items[0].done);
+  assert.equal(second.plan.breathRounds, 2);
+});

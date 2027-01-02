@@ -1,0 +1,167 @@
+.todayStrip {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 16px auto 0;
+  padding: 9px 16px;
+  background: linear-gradient(105deg, #272540, #1b2032);
+  border: 1px solid #393653;
+  border-radius: 15px;
+}
+.todayStrip .dailyLink {
+  color: #e6ddff;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.dailyLink svg:first-child,
+.dailyLink b,
+.dailyTask small {
+  color: #c5adff;
+}
+.dailyLink b {
+  font-size: 13px;
+}
+.stripes {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.stripes i {
+  height: 5px;
+  border-radius: 5px;
+  background: #454461;
+  flex: 1;
+}
+.stripes i.done {
+  background: #78dec4;
+}
+.todayStrip > span {
+  font-size: 13px;
+  color: #cdd2ec;
+}
+.todayHead,
+.todayHead > div,
+.dailyRow,
+.baseline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.todayHead {
+  justify-content: space-between;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.todayHead button,
+.baseline button,
+.todayStrip .quick {
+  padding: 8px 12px;
+  background: #353354;
+  color: #e1d6ff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.todayHead button[aria-pressed="true"] {
+  background: #53417c;
+  color: white !important;
+}
+.dailyRow {
+  padding: 7px 0;
+  border-top: 1px solid #373951;
+}
+.dailyBox {
+  width: 33px;
+  height: 33px;
+  background: #31324b;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-weight: bold;
+  color: #c0a9ff;
+}
+.complete .dailyBox {
+  color: #82e9cd;
+  background: #224343;
+}
+.dailyTask {
+  flex: 1;
+  justify-content: space-between;
+  text-align: left;
+}
+.dailyTask span {
+  display: grid;
+  gap: 3px;
+}
+.dailyTask small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.dailyTask small:empty {
+  display: none;
+}
+.dailyTask strong {
+  font-size: 15px;
+}
+.complete .dailyTask small {
+  color: #8adfc8;
+}
+.todayBody details {
+  border-top: 1px solid #35384e;
+  padding: 13px 0;
+  color: #d5c6ff;
+  font-size: 14px;
+}
+.todayBody summary {
+  cursor: pointer;
+}
+.todayBody .tiny {
+  font-size: 12px;
+}
+.todayBody .baseline select {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .todayStrip {
+    flex-wrap: wrap;
+    gap: 5px 8px;
+    padding: 6px 10px;
+    margin-top: 10px;
+  }
+  .todayStrip > span {
+    flex: 1 1 58%;
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .stripes {
+    min-width: 22%;
+  }
+  .todayStrip .dailyLink {
+    font-size: 13px;
+    padding: 4px;
+    gap: 6px;
+  }
+  .todayStrip .quick {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .dailyTask strong {
+    font-size: 13px;
+  }
+}
+article .grade {
+  justify-content: space-between;
+  text-align: left;
+  padding: 13px 6px;
+}
+.grade small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+  color: #bdbed4;
+}
+.grade b {
+  font-size: 13px;
+  white-space: nowrap;
+}

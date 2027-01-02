@@ -1,3 +1,19 @@
+import { finishedBreath } from "./review";
+import { Strip, Today } from "./Today";
+import {
+  adjust,
+  dayKey,
+  gradeOf,
+  grades,
+  makePlan,
+  mark,
+  migrate,
+  rate,
+  recordReview,
+  roll,
+  support,
+  type Journal,
+} from "./review";
 import { SongBook } from "./SongBook";
 import { chapterOf, starts, chapters } from "./advanced";
 import { passages } from "./reading";
@@ -206,6 +222,74 @@ function App() {
     [beat, at] = useState(0),
     [turn, reply] = useState(false),
     [error, warn] = useState("");
+  const [journal, saveJournal] = useState<Journal>(() => {
+    const previous = load<Journal | null>("flow-daily-1", null);
+    if (previous) return roll(previous, dayKey(), lessons.length, p.fav);
+    const reviews = migrate(log);
+    return {
+      through: 0,
+      reviews,
+      plan: makePlan(dayKey(), 15, reviews, 0, lessons.length, p.fav),
+    };
+  });
+  const [slot, setSlot] = useState(-1);
+  const selected = journal.plan.items[slot];
+  const activeTask =
+    selected && (breathing ? selected.kind === "breath" : selected.id === p.id)
+      ? selected
+      : undefined;
+  const dailySeconds = useRef(0);
+  useEffect(() => {
+    try {
+      localStorage.setItem("flow-daily-1", JSON.stringify(journal));
+    } catch {
+      warn("今日の練習を保存できません。ブラウザの設定をご確認ください。");
+    }
+  }, [journal]);
+  useEffect(() => {
+    function refresh() {
+      if (dayKey() !== journal.plan.day) {
+        setSlot(-1);
+        saveJournal((old) => roll(old, dayKey(), lessons.length, p.fav));
+      }
+    }
+    const handle = setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(handle);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [journal.plan.day, p.fav]);
+  function beginTask(i: number) {
+    const t = journal.plan.items[i];
+    setSlot(i);
+    setBreathing(t.kind === "breath");
+    if (t.kind === "breath") pause(true);
+    else
+      change({
+        id: t.id,
+        v: t.v,
+        part: 0,
+        last: "",
+        repeat: false,
+        ...(t.kind === "free"
+          ? { guide: false, auto: false, band: true }
+          : { ...support(t.stage), auto: true }),
+      });
+    show("");
+    window.scrollTo(0, 0);
+  }
+  function dailyPhase(remaining: number) {
+    if (!dailySeconds.current) return coursePhase(p.course, remaining);
+    if (!p.guide) return 2;
+    return remaining > dailySeconds.current * 0.8
+      ? 0
+      : remaining > dailySeconds.current * 0.3
+        ? 1
+        : 2;
+  }
   const timer = useRef(0);
   const plan = courses[p.course];
   const [phase, setPhase] = useState(0);
@@ -295,6 +379,7 @@ function App() {
     engine.stop();
     run(false);
     if (reset) {
+      dailySeconds.current = 0;
       timer.current = 0;
       seconds(0);
       at(0);
@@ -306,11 +391,14 @@ function App() {
     patch(d);
   }
   function select(i: number, variant = 0) {
+    setSlot(-1);
     setBreathing(false);
     change({ id: i, v: variant, part: 0, last: "" });
     show("");
   }
   function open(m: string) {
+    if (m === "今日の練習")
+      saveJournal((j) => roll(j, dayKey(), lessons.length, p.fav));
     if (m !== "ミキサー") pause();
     show(m);
   }
@@ -324,7 +412,8 @@ function App() {
   }
   function start(answer = turn, from = pos) {
     const timed = timer.current > 0;
-    if (timed) setPhase(coursePhase(p.course, timer.current));
+    if (timed && dailySeconds.current && !p.guide) answer = true;
+    if (timed) setPhase(dailyPhase(timer.current));
     reply(answer);
     run(true);
     countStart.current = from;
@@ -347,9 +436,9 @@ function App() {
             const remaining = timer.current;
             if (remaining > 1) {
               start(
-                coursePhase(p.course, remaining) === 0
+                dailyPhase(remaining) === 0
                   ? false
-                  : coursePhase(p.course, remaining) === 2
+                  : dailyPhase(remaining) === 2
                     ? true
                     : !answer,
                 0,
@@ -360,13 +449,34 @@ function App() {
             start(true, 0);
             return;
           }
+          if (activeTask?.kind === "free") return finishExtra();
           pause(true);
           show("練習を記録");
         },
       )
       .catch(fail);
   }
+  function finishExtra() {
+    pause(true);
+    saveJournal((j) =>
+      j.plan.day === journal.plan.day ? mark(j, slot, true) : j,
+    );
+    setBreathing(false);
+    setSlot(-1);
+    show("今日の練習");
+  }
   function record(result: string) {
+    const today = dayKey();
+    saveJournal((j) =>
+      recordReview(
+        roll(j, today, lessons.length, p.fav),
+        id,
+        v,
+        today,
+        gradeOf(result),
+        slot,
+      ),
+    );
     logs(
       [
         { p: { ...p, fav: [], memo: "" }, time: Date.now(), result },
@@ -438,7 +548,7 @@ function App() {
               : p.auto
                 ? "お手本"
                 : "一緒に吹く"
-        : p.last === "もう一度"
+        : gradeOf(p.last) === 0
           ? "復習"
           : size / 4 + " 小節";
   return (
@@ -486,8 +596,25 @@ function App() {
           </div>
         </div>
       </header>
+      <Strip
+        journal={journal}
+        active={activeTask}
+        onOpen={() => open("今日の練習")}
+        finish={finishExtra}
+        timed={
+          activeTask && !breathing && !secs && !playing
+            ? () => {
+                dailySeconds.current = activeTask.minutes * 60;
+                timer.current = dailySeconds.current;
+                seconds(timer.current);
+                start(!p.guide, 0);
+              }
+            : undefined
+        }
+      />
+
       {breathing ? (
-        <Breath />
+        <Breath onComplete={() => saveJournal((j) => finishedBreath(j))} />
       ) : (
         <main className="wrap">
           <section className="hero">
@@ -613,7 +740,15 @@ function App() {
                     {Math.floor(secs / 60)}:{pad(secs % 60)}　
                     {stageNames[phase]}
                   </span>
-                  <button onClick={() => open("練習を記録")}>ここまで</button>
+                  <button
+                    onClick={() =>
+                      activeTask?.kind === "free"
+                        ? finishExtra()
+                        : open("練習を記録")
+                    }
+                  >
+                    ここまで
+                  </button>
                 </div>
               )}
               <div className="row sub">
@@ -975,9 +1110,14 @@ function App() {
               <ChevronLeft />
               前のレッスン
             </button>
-            <button className="save" onClick={() => open("練習を記録")}>
+            <button
+              className="save"
+              onClick={() =>
+                activeTask?.kind === "free" ? finishExtra() : open("練習を記録")
+              }
+            >
               <Check />
-              練習を記録
+              {activeTask?.kind === "free" ? "自由演奏を完了" : "練習を記録"}
             </button>
             <button
               disabled={id === lessons.length - 1}
@@ -1011,6 +1151,22 @@ function App() {
                 <X />
               </button>
             </div>
+            {modal === "今日の練習" && (
+              <Today
+                journal={journal}
+                begin={beginTask}
+                check={(i) =>
+                  saveJournal((j) => mark(j, i, !j.plan.items[i].done))
+                }
+                configure={(minutes, through) => {
+                  pause(true);
+                  setSlot(-1);
+                  saveJournal((j) =>
+                    adjust(j, minutes, through, lessons.length, p.fav),
+                  );
+                }}
+              />
+            )}
             {modal === "練習のコツ" && hasTasks && (
               <>
                 <h3>{title}</h3>
@@ -1081,6 +1237,7 @@ function App() {
                   className="primary"
                   onClick={() => {
                     show("");
+                    dailySeconds.current = 0;
                     timer.current = plan.minutes * 60;
                     seconds(timer.current);
                     patch({
@@ -1234,7 +1391,7 @@ function App() {
                         小節
                       </small>
                       {log.some(
-                        (a) => a.p.id === i && a.result !== "もう一度",
+                        (a) => a.p.id === i && gradeOf(a.result) !== 0,
                       ) ? (
                         <Check />
                       ) : (
@@ -1279,6 +1436,7 @@ function App() {
                     className="line history"
                     onClick={() => {
                       setBreathing(false);
+                      setSlot(-1);
                       change({
                         ...q,
                         goal: p.goal,
@@ -1306,24 +1464,42 @@ function App() {
                 <p>
                   {title}　·　{bpm} BPM
                 </p>
-                {[
-                  "もう一度",
-                  ...(!id
-                    ? ["音が出た", "伴奏に入れた"]
-                    : ["ちょうどいい", "見本なしで吹けた"]),
-                ].map((r) => (
-                  <button key={r} className="line" onClick={() => record(r)}>
-                    {r}
-                    <Check />
+                {grades.map((r, g) => (
+                  <button
+                    key={r}
+                    className="line grade"
+                    onClick={() => record(r)}
+                  >
+                    <span>
+                      {r}
+                      <small>
+                        {!id
+                          ? ["もう一度", "音が出た", "伴奏に入れた"][g]
+                          : ["もう一度", "ちょうどいい", "見本なしで吹けた"][g]}
+                      </small>
+                    </span>
+                    <b>
+                      次回{" "}
+                      {rate(journal.reviews[id], id, v, dayKey(), g)
+                        .due.slice(5)
+                        .replace("-", "/")}
+                    </b>
                   </button>
                 ))}
               </>
             )}
             {modal === "記録しました" && (
               <>
+                <h3>
+                  次の復習　{journal.reviews[id]?.due.replaceAll("-", "/")}
+                </h3>
+                <button className="primary" onClick={() => show("今日の練習")}>
+                  今日の練習に戻る
+                  <ChevronRight />
+                </button>
                 <p>
-                  {p.last === "もう一度"
-                    ? "次も同じフレーズから始めます。音の設定で伸ばす音を短くできます。"
+                  {gradeOf(p.last) === 0
+                    ? "明日もう一度復習しましょう。音の設定で伸ばす音を短くできます。"
                     : "今日の一歩を保存しました。もう一度吹くときは、見本を消して試してみましょう。"}
                 </p>
                 <button
@@ -1337,14 +1513,14 @@ function App() {
                   <ChevronRight />
                 </button>
                 <button
-                  className="primary"
+                  className="line"
                   onClick={() => {
-                    if (id < lessons.length - 1 && p.last !== "もう一度")
+                    if (id < lessons.length - 1 && gradeOf(p.last) !== 0)
                       select(id + 1);
                     else home();
                   }}
                 >
-                  {id < lessons.length - 1 && p.last !== "もう一度"
+                  {id < lessons.length - 1 && gradeOf(p.last) !== 0
                     ? "次のレッスンへ"
                     : "練習に戻る"}
                 </button>
